@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>CYBER COMMAND CENTER</title>
+<script src="https://unpkg.com/globe.gl"></script>
+
+<style>
+body {
+    margin:0;
+    background:#05080f;
+    color:#00ffcc;
+    font-family:monospace;
+}
+
+.grid{
+    display:grid;
+    grid-template-columns:20% 60% 20%;
+    grid-template-rows:60px 1fr 220px;
+    height:100vh;
+}
+
+.header{
+    grid-column:1/4;
+    border-bottom:1px solid #00ffcc;
+    padding:15px;
+}
+
+.panel{
+    border:1px solid rgba(0,255,204,.2);
+    padding:10px;
+    overflow:auto;
+}
+
+#map{grid-column:2;grid-row:2;}
+#logs{grid-column:1;grid-row:2;}
+#recon{grid-column:3;grid-row:2;}
+#alerts{grid-column:1/4;grid-row:3;}
+</style>
+</head>
+
+<body>
+
+<div class="grid">
+
+<div class="header">
+CYBER DEFENSE COMMAND CENTER
+</div>
+
+<div id="logs" class="panel"></div>
+<div id="map" class="panel"></div>
+<div id="recon" class="panel"></div>
+<div id="alerts" class="panel"></div>
+
+</div>
+
+<script>
+
+const globe = Globe()(document.getElementById('map'))
+.globeImageUrl('//unpkg.com/three-globe/example/img/earth-dark.jpg')
+.backgroundColor('#05080f')
+.arcColor(()=>'red')
+.arcDashLength(0.4)
+.arcDashGap(0.2)
+.arcDashAnimateTime(1500);
+
+async function loadAttacks(){
+    const res = await fetch("http://localhost:5000/attacks");
+    const data = await res.json();
+
+    globe.arcsData(data)
+        .arcStartLat(d=>d.srcLat)
+        .arcStartLng(d=>d.srcLng)
+        .arcEndLat(d=>d.dstLat)
+        .arcEndLng(d=>d.dstLng);
+
+    let html = "<h3>LIVE ATTACKS</h3>";
+
+    data.slice(0,20).forEach(d=>{
+        html += `<div>${d.country} | ${d.ip}</div>`;
+    });
+
+    document.getElementById("logs").innerHTML = html;
+}
+
+async function loadAlerts(){
+    const res = await fetch("http://localhost:5000/alerts");
+    const data = await res.json();
+
+    let html = "<h3>ALERTS</h3>";
+
+    data.forEach(a=>{
+        html += `<div style='color:red'>${a.description}</div>`;
+    });
+
+    document.getElementById("alerts").innerHTML = html;
+}
+
+async function loadRecon(){
+    const res = await fetch("http://localhost:5000/recon");
+    const data = await res.json();
+
+    let html = "<h3>RECON</h3>";
+
+    data.forEach(r=>{
+        html += `<div style='color:orange'>
+        ${r.ip} | RISK ${r.risk}
+        </div>`;
+    });
+
+    document.getElementById("recon").innerHTML = html;
+}
+
+setInterval(loadAttacks,2000);
+setInterval(loadAlerts,5000);
+setInterval(loadRecon,5000);
+
+</script>
+
+</body>
+</html>

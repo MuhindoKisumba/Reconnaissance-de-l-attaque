@@ -1,0 +1,23 @@
+function Invoke-DefenseProtocol($ip, $risk){
+
+    if($risk -gt 85){
+        sudo iptables -A INPUT -s $ip -j DROP
+    }
+    elseif($risk -gt 70){
+        sudo iptables -A INPUT -s $ip -j REJECT
+    }
+    else{
+        Write-Host "Monitoring renforcé $ip"
+    }
+}
+
+while($true){
+
+    $alerts = Invoke-RestMethod -Uri "http://localhost:5000/recon"
+
+    foreach($a in $alerts){
+        Invoke-DefenseProtocol $a.ip $a.risk
+    }
+
+    Start-Sleep -Seconds 20
+}
